@@ -306,6 +306,9 @@ impl Builder {
     pub fn sign<S: SigningKey>(self, signing_key: &S) -> Result<Certificate> {
         // Empty valid principals result in a "golden ticket", so this check
         // ensures that was explicitly configured via `all_principals_valid`.
+        if self.public_key.algorithm() == Algorithm::Sm2 {
+            return Err(Algorithm::Sm2.unsupported_error());
+        }
         let valid_principals = match self.valid_principals {
             Some(principals) => principals,
             None => return Err(Field::ValidPrincipals.invalid_error()),
@@ -313,7 +316,8 @@ impl Builder {
 
         let signature_key = signing_key.public_key();
 
-        if signature_key.is_certificate()
+        if signature_key.algorithm() == Algorithm::Sm2
+            || signature_key.is_certificate()
             || Algorithm::new_certificate(signature_key.algorithm().as_str()).is_ok()
         {
             return Err(Field::SignatureKey.invalid_error());

@@ -98,6 +98,10 @@ mod dsa;
 #[cfg(feature = "ecdsa")]
 mod ecdsa;
 mod ed25519;
+#[cfg(feature = "sm2")]
+mod sm2;
+#[cfg(feature = "sm2")]
+pub use self::sm2::Sm2Keypair;
 mod keypair;
 #[cfg(feature = "alloc")]
 mod opaque;

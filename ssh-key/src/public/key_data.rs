@@ -18,6 +18,9 @@ use super::{EcdsaPublicKey, SkEcdsaSha2NistP256};
 #[derive(Clone, Debug, Eq, Hash, PartialEq, PartialOrd, Ord)]
 #[non_exhaustive]
 pub enum KeyData {
+    /// SM2 public key.
+    #[cfg(feature = "sm2")]
+    Sm2(super::Sm2PublicKey),
     /// Digital Signature Algorithm (DSA) public key data.
     #[cfg(feature = "alloc")]
     Dsa(DsaPublicKey),
@@ -64,6 +67,8 @@ impl KeyData {
             Self::Dsa(_) => Algorithm::Dsa,
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(key) => key.algorithm(),
+            #[cfg(feature = "sm2")]
+            Self::Sm2(_) => Algorithm::Sm2,
             Self::Ed25519(_) => Algorithm::Ed25519,
             #[cfg(feature = "alloc")]
             Self::Rsa(_) => Algorithm::Rsa { hash: None },
@@ -243,6 +248,8 @@ impl KeyData {
                 key if key.curve() == curve => Ok(Self::Ecdsa(key)),
                 _ => Err(Error::AlgorithmUnknown),
             },
+            #[cfg(feature = "sm2")]
+            Algorithm::Sm2 => super::Sm2PublicKey::decode(reader).map(Self::Sm2),
             Algorithm::Ed25519 => Ed25519PublicKey::decode(reader).map(Self::Ed25519),
             #[cfg(feature = "alloc")]
             Algorithm::Rsa { .. } => RsaPublicKey::decode(reader).map(Self::Rsa),
@@ -275,6 +282,8 @@ impl KeyData {
             Self::Dsa(key) => key.encoded_len(),
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(key) => key.encoded_len(),
+            #[cfg(feature = "sm2")]
+            Self::Sm2(key) => key.encoded_len(),
             Self::Ed25519(key) => key.encoded_len(),
             #[cfg(feature = "alloc")]
             Self::Rsa(key) => key.encoded_len(),
@@ -295,6 +304,8 @@ impl KeyData {
             Self::Dsa(key) => key.encode(writer),
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(key) => key.encode(writer),
+            #[cfg(feature = "sm2")]
+            Self::Sm2(key) => key.encode(writer),
             Self::Ed25519(key) => key.encode(writer),
             #[cfg(feature = "alloc")]
             Self::Rsa(key) => key.encode(writer),

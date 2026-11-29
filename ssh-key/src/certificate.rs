@@ -500,6 +500,9 @@ impl Certificate {
     /// # Errors
     /// Returns [`Error::Encoding`] in the event of an encoding error.
     pub fn decode_as(reader: &mut impl Reader, algorithm: Algorithm) -> Result<Self> {
+        if algorithm == Algorithm::Sm2 {
+            return Err(algorithm.unsupported_error());
+        }
         Ok(Self {
             nonce: Vec::decode(reader)?,
             public_key: KeyData::decode_as(reader, algorithm)?,
@@ -518,7 +521,9 @@ impl Certificate {
                 // From draft-ietf-sshm-cert-01 §2.1.1:
                 // > Implementations MUST NOT accept certificate keys as CA keys
                 // (See https://www.ietf.org/archive/id/draft-ietf-sshm-cert-01.html#section-2.1.1)
-                if Algorithm::new_certificate(algorithm.as_str()).is_ok() {
+                if algorithm == Algorithm::Sm2
+                    || Algorithm::new_certificate(algorithm.as_str()).is_ok()
+                {
                     return Err(Field::SignatureKey.invalid_error());
                 }
 

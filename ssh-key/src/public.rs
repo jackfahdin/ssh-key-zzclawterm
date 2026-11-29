@@ -7,6 +7,10 @@ mod dsa;
 #[cfg(feature = "ecdsa")]
 mod ecdsa;
 mod ed25519;
+#[cfg(feature = "sm2")]
+pub(crate) mod sm2;
+#[cfg(feature = "sm2")]
+pub use self::sm2::Sm2PublicKey;
 mod key_data;
 #[cfg(feature = "alloc")]
 mod opaque;

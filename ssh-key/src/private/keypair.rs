@@ -25,6 +25,9 @@ use super::SkEcdsaSha2NistP256;
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum KeypairData {
+    /// SM2 keypair.
+    #[cfg(feature = "sm2")]
+    Sm2(super::Sm2Keypair),
     /// Digital Signature Algorithm (DSA) keypair.
     #[cfg(feature = "alloc")]
     Dsa(DsaKeypair),
@@ -72,6 +75,8 @@ impl KeypairData {
             Self::Dsa(_) => Algorithm::Dsa,
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(key) => key.algorithm(),
+            #[cfg(feature = "sm2")]
+            Self::Sm2(_) => Algorithm::Sm2,
             Self::Ed25519(_) => Algorithm::Ed25519,
             #[cfg(feature = "alloc")]
             Self::Encrypted(_) => return Err(Error::Encrypted),
@@ -238,6 +243,8 @@ impl KeypairData {
             Self::Dsa(dsa) => dsa.private().as_bytes(),
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(ecdsa) => ecdsa.private_key_bytes(),
+            #[cfg(feature = "sm2")]
+            Self::Sm2(key) => key.private_bytes(),
             Self::Ed25519(ed25519) => ed25519.private.as_ref(),
             #[cfg(feature = "alloc")]
             Self::Encrypted(ciphertext) => ciphertext.as_ref(),
@@ -275,6 +282,8 @@ impl KeypairData {
                 keypair if keypair.curve() == curve => Ok(Self::Ecdsa(keypair)),
                 _ => Err(Error::AlgorithmUnknown),
             },
+            #[cfg(feature = "sm2")]
+            Algorithm::Sm2 => super::Sm2Keypair::decode(reader).map(Self::Sm2),
             Algorithm::Ed25519 => Ed25519Keypair::decode(reader).map(Self::Ed25519),
             #[cfg(feature = "alloc")]
             Algorithm::Rsa { .. } => RsaKeypair::decode(reader).map(Self::Rsa),
@@ -302,6 +311,8 @@ impl CtEq for KeypairData {
             (Self::Dsa(a), Self::Dsa(b)) => a.ct_eq(b),
             #[cfg(feature = "ecdsa")]
             (Self::Ecdsa(a), Self::Ecdsa(b)) => a.ct_eq(b),
+            #[cfg(feature = "sm2")]
+            (Self::Sm2(a), Self::Sm2(b)) => a.ct_eq(b),
             (Self::Ed25519(a), Self::Ed25519(b)) => a.ct_eq(b),
             #[cfg(feature = "alloc")]
             (Self::Encrypted(a), Self::Encrypted(b)) => a.ct_eq(b),
@@ -358,6 +369,8 @@ impl Encode for KeypairData {
             Self::Dsa(key) => key.encoded_len()?,
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(key) => key.encoded_len()?,
+            #[cfg(feature = "sm2")]
+            Self::Sm2(key) => key.encoded_len()?,
             Self::Ed25519(key) => key.encoded_len()?,
             #[cfg(feature = "alloc")]
             Self::Encrypted(ciphertext) => return Ok(ciphertext.len()),
@@ -384,6 +397,8 @@ impl Encode for KeypairData {
             Self::Dsa(key) => key.encode(writer)?,
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(key) => key.encode(writer)?,
+            #[cfg(feature = "sm2")]
+            Self::Sm2(key) => key.encode(writer)?,
             Self::Ed25519(key) => key.encode(writer)?,
             #[cfg(feature = "alloc")]
             Self::Encrypted(ciphertext) => writer.write(ciphertext)?,
@@ -410,6 +425,8 @@ impl TryFrom<&KeypairData> for public::KeyData {
             KeypairData::Dsa(dsa) => public::KeyData::Dsa(dsa.into()),
             #[cfg(feature = "ecdsa")]
             KeypairData::Ecdsa(ecdsa) => public::KeyData::Ecdsa(ecdsa.into()),
+            #[cfg(feature = "sm2")]
+            KeypairData::Sm2(key) => public::KeyData::Sm2(*key.public()),
             KeypairData::Ed25519(ed25519) => public::KeyData::Ed25519(ed25519.into()),
             #[cfg(feature = "alloc")]
             KeypairData::Encrypted(_) => return Err(Error::Encrypted),

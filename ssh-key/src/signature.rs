@@ -106,6 +106,10 @@ impl Signature {
 
         // Validate signature is well-formed per OpenSSH encoding
         match algorithm {
+            #[cfg(feature = "sm2")]
+            Algorithm::Sm2 => {
+                sm2::dsa::Signature::from_der(&data).map_err(|_| Error::Crypto)?;
+            }
             Algorithm::Dsa if data.len() == DSA_SIGNATURE_SIZE => (),
             Algorithm::Ecdsa { curve } => ecdsa_sig_size(&data, curve, false)?,
             Algorithm::Ed25519 if data.len() == ED25519_SIGNATURE_SIZE => (),
@@ -291,6 +295,8 @@ impl Signer<Signature> for private::KeypairData {
             Self::Ecdsa(keypair) => keypair.try_sign(message),
             #[cfg(feature = "ed25519")]
             Self::Ed25519(keypair) => keypair.try_sign(message),
+            #[cfg(feature = "sm2")]
+            Self::Sm2(keypair) => keypair.try_sign(message),
             #[cfg(feature = "rsa")]
             Self::Rsa(keypair) => keypair.try_sign(message),
             _ => Err(self.algorithm()?.unsupported_error().into()),
@@ -314,6 +320,8 @@ impl Verifier<Signature> for public::KeyData {
             Self::Ecdsa(pk) => pk.verify(message, signature),
             #[cfg(feature = "ed25519")]
             Self::Ed25519(pk) => pk.verify(message, signature),
+            #[cfg(feature = "sm2")]
+            Self::Sm2(pk) => pk.verify(message, signature),
             #[cfg(feature = "ed25519")]
             Self::SkEd25519(pk) => pk.verify(message, signature),
             #[cfg(feature = "p256")]
